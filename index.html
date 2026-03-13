@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高速风洞过冷大液滴红外成像特征模拟系统 (LWIR)</title>
+    <!-- 引入 html2pdf.js 用于纯前端一键导出 PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f1115;
+            --panel-bg: #1c1f26;
+            --border-color: #2d3139;
+            --text-main: #e2e8f0;
+            --text-muted: #8b949e;
+            --accent-blue: #007acc;
+            --accent-hover: #0098ff;
+            --status-green: #2ea043;
+            --status-yellow: #d29922;
+            --status-red: #f85149;
+            --font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            line-height: 1.6;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+
+        h1 {
+            grid-column: 1 / -1;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            color: var(--accent-blue);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .control-input-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            flex-grow: 1;
+            accent-color: var(--accent-blue);
+            height: 4px;
+            background: #3a3f4b;
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        input[type="number"] {
+            width: 70px;
+            background-color: #0f1115;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            text-align: right;
+            outline: none;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .section-divider {
+            height: 1px;
+            background-color: var(--border-color);
+            margin: 20px 0;
+        }
+
+        /* Expert Panel Styles */
+        .expert-panel {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: rgba(255, 255, 255, 0.03);
+            border-left: 4px solid var(--accent-blue);
+            border-radius: 0 6px 6px 0;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        .expert-panel h3 {
+            font-size: 0.9rem;
+            color: var(--accent-blue);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .expert-panel strong {
+            color: #fff;
+        }
+
+        /* Right Panel Styles */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background-color: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            position: relative;
+        }
+
+        .metric-title {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            font-family: monospace;
+        }
+
+        /* Tooltip Styles (物理释义) */
+        .tooltip-icon {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background-color: #3a3f4b;
+            color: #a1a1aa;
+            font-size: 10px;
+            font-weight: bold;
+            cursor: help;
+            position: relative;
+        }
+
+        .tooltip-text {
+            visibility: hidden;
+            width: 220px;
+            background-color: #1e2129;
+            color: #d1d5db;
+            text-align: left;
+            border: 1px solid #4b5563;
+            border-radius: 6px;
+            padding: 10px;
+            position: absolute;
+            z-index: 10;
+            bottom: 150%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.75rem;
+            font-weight: normal;
+            line-height: 1.4;
+            opacity: 0;
+            transition: opacity 0.2s, visibility 0.2s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #4b5563 transparent transparent transparent;
+        }
+
+        .tooltip-icon:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .canvas-container {
+            width: 100%;
+            background-color: #08090a;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 250px;
+        }
+
+        .status-bar {
+            padding: 15px;
+            border-radius: 6px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .btn {
+            background-color: transparent;
+            border: 1px solid var(--accent-blue);
+            color: var(--accent-blue);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background-color: var(--accent-blue);
+            color: #fff;
+        }
+        
+        .btn:disabled {
+            border-color: #666;
+            color: #666;
+            cursor: not-allowed;
+            background-color: transparent;
+        }
+
+        /* Specific Status Colors */
+        .status-green { border: 1px solid var(--status-green); background-color: rgba(46, 160, 67, 0.1); color: var(--status-green); }
+        .status-green .status-dot { background-color: var(--status-green); box-shadow: 0 0 8px var(--status-green); }
+        
+        .status-yellow { border: 1px solid var(--status-yellow); background-color: rgba(210, 153, 34, 0.1); color: var(--status-yellow); }
+        .status-yellow .status-dot { background-color: var(--status-yellow); box-shadow: 0 0 8px var(--status-yellow); }
+        
+        .status-red { border: 1px solid var(--status-red); background-color: rgba(248, 81, 73, 0.1); color: var(--status-red); }
+        .status-red .status-dot { background-color: var(--status-red); box-shadow: 0 0 8px var(--status-red); }
+
+        .legend {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: rgba(0,0,0,0.6);
+            padding: 5px;
+            border-radius: 4px;
+            pointer-events: none;
+        }
+
+        /* Report Table Styles */
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 0.85rem;
+            color: var(--text-main);
+        }
+        .report-table th, .report-table td {
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            text-align: center;
+        }
+        .report-table th {
+            background-color: rgba(0, 122, 204, 0.2);
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+        .report-table tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        
+        /* 交互式表格行动作 */
+        .row-action-btn {
+            background: none; 
+            border: 1px solid var(--accent-blue); 
+            color: var(--accent-blue); 
+            border-radius: 3px; 
+            padding: 3px 8px; 
+            cursor: pointer; 
+            font-size: 0.8rem; 
+            margin-right: 6px;
+            transition: all 0.2s;
+        }
+        .row-action-btn:hover { background: var(--accent-blue); color: #fff; }
+
+        /* ----- 全新的预览与 PDF 导出容器样式 ----- */
+        #preview-overlay {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            min-height: 100vh;
+            background-color: #cbd5e1;
+            z-index: 1000;
+            padding: 20px;
+        }
+        
+        .preview-box {
+            max-width: 950px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #f8fafc;
+            padding: 15px 25px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        #pdf-content {
+            padding: 30px;
+            color: #000;
+            background-color: #fff;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        /* 强制兼容原生的 Ctrl+P 打印 (用于矢量高清导出) */
+        @media print {
+            body, html { height: auto !important; overflow: visible !important; background: white !important; margin: 0 !important; padding: 0 !important; }
+            .container { display: none !important; }
+            #preview-overlay { display: block !important; position: static !important; padding: 0 !important; background: white !important; }
+            .preview-box { box-shadow: none !important; margin: 0 !important; max-width: none !important; width: 100% !important; border: none !important; }
+            .preview-header { display: none !important; }
+            #pdf-content { padding: 0 !important; width: 100% !important; max-width: 100% !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            .html2pdf__page-break { page-break-after: always !important; break-after: page !important; }
+            h2 { page-break-after: avoid !important; break-after: avoid !important; }
+            .avoid-break { page-break-inside: avoid !important; break-inside: avoid !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>高速风洞过冷大液滴红外成像特征模拟系统 (LWIR 7.7-10.5µm)</h1>
+
+    <!-- 左侧参数输入面板 -->
+    <div class="panel">
+        <h2>系统与物理参数输入</h2>
+        
+        <!-- 光学参数 (默认M设为0.25避免无谓的衍射极限) -->
+        <div class="control-group">
+            <div class="control-header">
+                <label>光学放大倍率 (M)</label>
+                <span>15µm像元尺寸</span>
+            </div>
+            <div class="control-input-row">
+                <input type="range" id="sl-mag" min="0.1" max="1.0" step="0.01" value="0.25">
+                <input type="number" id="num-mag" min="0.1" max="1.0" step="0.01" value="0.25">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <div class="control-header">
+                <label>积分时间 IT (µs)</label>
+            </div>
+            <div class="control-input-row">
+                <input type="range" id="sl-it" min="1" max="100" step="1" value="10">
+                <input type="number" id="num-it" min="1" max="100" step="1" value="10">
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- 流场目标参数 (默认800um液滴, 32m/s极限风速) -->
+        <div class="control-group">
+            <div class="control-header">
+                <label>液滴直径 D (µm)</label>
+            </div>
+            <div class="control-input-row">
+                <input type="range" id="sl-dia" min="20" max="2000" step="10" value="800">
+                <input type="number" id="num-dia" min="20" max="2000" step="10" value="800">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <div class="control-header">
+                <label>风速 v (m/s)</label>
+            </div>
+            <div class="control-input-row">
+                <input type="range" id="sl-vel" min="0" max="200" step="1" value="32">
+                <input type="number" id="num-vel" min="0" max="200" step="1" value="32">
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- 热力学参数 -->
+        <div class="control-group">
+            <div class="control-header">
+                <label>目标液滴温度 (°C)</label>
+            </div>
+            <div class="control-input-row">
+                <input type="range" id="sl-tt" min="-40" max="20" step="0.5" value="-15">
+                <input type="number" id="num-tt" min="-40" max="20" step="0.5" value="-15">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <div class="control-header">
+                <label>背景环境温度 (°C)</label>
+            </div>
+            <div class="control-input-row">
+                <input type="range" id="sl-tb" min="-40" max="60" step="0.5" value="-25">
+                <input type="number" id="num-tb" min="-40" max="60" step="0.5" value="-25">
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- 系统综合效率修正因子 -->
+        <div class="control-group">
+            <div class="control-header">
+                <label>系统效率修正因子 (System Efficiency)</label>
+            </div>
+            <div class="control-input-row">
+                <input type="range" id="sl-eff" min="0.1" max="1.0" step="0.01" value="1.0">
+                <input type="number" id="num-eff" min="0.1" max="1.0" step="0.01" value="1.0">
+            </div>
+        </div>
+
+        <button class="btn" style="margin-top: 20px;" onclick="exportCSV()">导出当前单工况参数 (CSV)</button>
+        <button class="btn" style="margin-top: 10px; border-color: var(--status-green); color: var(--status-green);" onclick="addToReport()">➕ 添加当前工况至报告队列</button>
+    </div>
+
+    <!-- 右侧结果分析面板 -->
+    <div class="panel">
+        <h2>成像分析看板</h2>
+        
+        <div class="dashboard-grid">
+            <div class="metric-card">
+                <div class="metric-title">总占用像素 (N_total)</div>
+                <div class="metric-value" id="out-ntotal" style="color: #e2e8f0;">0.0</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">
+                    纯净核心区 (N_core)
+                    <span class="tooltip-icon">?<span class="tooltip-text"><b>纯净测温核心区：</b>图像中唯一未被背景污染的纯净测温点。若核心区消失（≤0.5），提取的信号将是液滴与背景的混合值，发生不可逆的测温失真。</span></span>
+                </div>
+                <div class="metric-value" id="out-ncore" style="color: #007acc;">0.0</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">对比度信噪比 (SNR)</div>
+                <div class="metric-value" id="out-snr">0.0</div>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <div class="legend">网格 = 物理物面像元尺寸 (P)</div>
+            <canvas id="renderCanvas"></canvas>
+        </div>
+
+        <div class="status-bar status-green" id="status-bar">
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <span id="status-text">系统就绪</span>
+            </div>
+            <div style="font-size: 0.85rem; font-family: monospace;" id="status-detail"></div>
+        </div>
+
+        <!-- 详细物理数据折叠区 (包含Tooltip释义) -->
+        <div style="margin-top: 20px; font-size: 0.85rem; color: var(--text-muted); display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div style="display:flex; align-items:center; gap:4px;">
+                物面像元 (P): <span id="debug-p"></span> µm
+            </div>
+            <div style="display:flex; align-items:center; gap:4px;">
+                有效光圈 (F_eff): <span id="debug-feff"></span>
+                <span class="tooltip-icon">?<span class="tooltip-text"><b>有效光圈 (F_eff)：</b>F_stop * (1+M)。这表明盲目追求高放大倍率(M)会将光圈推高，导致到达焦平面的光子数呈平方级锐减。</span></span>
+            </div>
+            <div style="display:flex; align-items:center; gap:4px;">
+                目标电子数 (S_target): <span id="debug-starget"></span> e⁻
+            </div>
+            <div style="display:flex; align-items:center; gap:4px;">
+                总噪声 (Noise): <span id="debug-noise"></span> e⁻
+            </div>
+            <div style="display:flex; align-items:center; gap:4px;">
+                位移像素 (N_shift): <span id="debug-nshift"></span>
+            </div>
+            <div style="display:flex; align-items:center; gap:4px;">
+                信号稀释因子: <span id="debug-dilution"></span>
+                <span class="tooltip-icon">?<span class="tooltip-text"><b>动态信号稀释：</b>当小尺寸液滴在积分时间内发生高速位移时，其辐射能量被强行散布在更长的轨迹上，导致单像素上的有效温升被严重“摊薄”。</span></span>
+            </div>
+        </div>
+
+        <!-- 实时专家点评面板 -->
+        <div class="expert-panel" id="expert-panel-container" style="margin-top: 20px; background-color: rgba(255, 255, 255, 0.02); transition: border-color 0.3s ease;">
+            <h3 style="font-size: 1rem;">🔬 当前工况技术点评</h3>
+            <div id="expert-commentary" style="color: var(--text-muted); margin-bottom: 8px; font-size: 0.9rem;">系统分析中...</div>
+            <div id="expert-suggestion" style="color: #fff; font-weight: 500; font-size: 0.9rem;"></div>
+        </div>
+    </div>
+    
+    <!-- 多工况报告队列面板 -->
+    <div class="panel" style="grid-column: 1 / -1; margin-top: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>多工况分析报告队列 (点击【载入】可回溯工况状态)</h2>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" style="width: auto; margin-top: 0; padding: 4px 12px;" onclick="clearReport()">清空队列</button>
+                <button class="btn" style="width: auto; margin-top: 0; padding: 4px 12px; background-color: var(--accent-blue); color: #fff;" onclick="generatePreview()">📄 预览与导出深度技术报告</button>
+            </div>
+        </div>
+        <div style="overflow-x: auto;">
+            <table class="report-table" id="report-table">
+                <thead>
+                    <tr>
+                        <th>工况 ID</th>
+                        <th>放大倍率</th>
+                        <th>液滴 (µm)</th>
+                        <th>风速 (m/s)</th>
+                        <th>积分时间 (µs)</th>
+                        <th>目标/背景 (°C)</th>
+                        <th>效率 (eff)</th>
+                        <th>核心区 (px)</th>
+                        <th>SNR</th>
+                        <th>状态分析 (多因素诊断)</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="report-tbody">
+                    <tr><td colspan="11" style="color: var(--text-muted);">系统加载中，正在注入预设工况...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 模型理想化说明与误差风险分析面板 -->
+    <div class="panel" style="grid-column: 1 / -1; margin-top: 10px;">
+        <h2 style="color: var(--status-yellow);">⚠️ 模型理想化说明与误差风险分析</h2>
+        <div style="font-size: 0.85rem; color: var(--text-main); line-height: 1.6; background-color: rgba(255, 255, 255, 0.02); padding: 15px; border-radius: 6px; border: 1px solid var(--border-color);">
+            <p style="margin-bottom: 10px;"><strong style="color: #fff;">建立“理想化前提”清单：</strong><br>
+            本模型基于以下理想假设：① 窗口透过率 τ = 1.0；② 镜头无渐晕且处于衍射极限；③ 背景为各向同性均匀黑体；④ 气动光学效应（折射率扰动）为零。</p>
+            <p style="margin-bottom: 10px;"><strong style="color: #fff;">“劣化因子”敏感度分析说明：</strong><br>
+            <span style="color: var(--text-muted);">关于窗口：</span>若窗口出现微量结霜或水汽，透过率下降将直接导致信号电子数 S_target 线性跌落。在 <span id="risk-it" style="color: #fff; font-weight: bold;">10</span> µs 极短积分时间下，任何 20% 以上的传输损耗都可能导致小液滴彻底不可见。<br>
+            <span style="color: var(--text-muted);">关于气动光学：</span>在 <span id="risk-vel" style="color: #fff; font-weight: bold;">100</span> m/s 高速流场中，液滴周围的激波与热边界层会产生折射率梯度，导致‘光学伪影’。这会使测得的液滴几何尺寸偏大，从而进一步稀释表观温升信号。<br>
+            <span style="color: var(--text-muted);">关于探测器响应：</span>实际探测器的量子效率 (QE) 会随波长漂移。若使用的长波镜头与机芯波段不完全匹配，有效像面能量将低于模拟值。</p>
+            <p style="color: var(--accent-blue); font-weight: bold; margin-top: 15px; border-top: 1px dashed var(--border-color); padding-top: 10px;">最终建议：本模拟仅作为实验方案设计的初步参考。在实际风洞试验前，建议先进行‘静态标定测试’，以获取真实的系统综合透过率和本底噪声基准。</p>
+        </div>
+    </div>
+</div>
+
+<!-- 全新的带下载按钮的预览面板 -->
+<div id="preview-overlay">
+    <div class="preview-box">
+        <div class="preview-header">
+            <h2 style="margin: 0; color: #1e293b; font-size: 1.25rem;">📄 深度报告预览</h2>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn" style="margin-top: 0; border-color: #94a3b8; color: #475569;" onclick="closePreview()">返回修改参数</button>
+                <button class="btn" id="btn-download" style="margin-top: 0; background-color: var(--accent-blue); color: white;" onclick="downloadPDF()">⬇️ 一键下载无损 PDF</button>
+            </div>
+        </div>
+        <!-- html2pdf 将把这里的内容转换为 PDF 文件 -->
+        <div id="pdf-content">
+            <!-- 动态内容渲染在此 -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 核心物理常数设定 (更新为 LWIR 特性) ---
+    const PIXEL_PITCH = 15;      // 相机物理像元尺寸 µm
+    const F_STOP_BASE = 2.0;     // 基础光圈设定
+    const READ_NOISE = 600;      // 读出噪声 e-
+    
+    // LWIR 辐射模型标定点
+    const REF_IT = 10;           // 基准积分时间 µs
+    const REF_TEMP = -20;        // 基准温度 °C
+    const REF_F_EFF = 2.8;       // 基准有效光圈
+    const REF_SIGNAL = 15000;    // LWIR 基准电子数 e- (大幅提升光子通量)
+    const LWIR_K = 0.015;        // LWIR 指数拟合系数 (温度每升高 1°C 电荷增加约 1.5%)
+
+    // DOM 元素获取
+    const inputs = {
+        mag: { sl: document.getElementById('sl-mag'), num: document.getElementById('num-mag') },
+        it: { sl: document.getElementById('sl-it'), num: document.getElementById('num-it') },
+        dia: { sl: document.getElementById('sl-dia'), num: document.getElementById('num-dia') },
+        vel: { sl: document.getElementById('sl-vel'), num: document.getElementById('num-vel') },
+        tt: { sl: document.getElementById('sl-tt'), num: document.getElementById('num-tt') },
+        tb: { sl: document.getElementById('sl-tb'), num: document.getElementById('num-tb') },
+        eff: { sl: document.getElementById('sl-eff'), num: document.getElementById('num-eff') }
+    };
+
+    const outputs = {
+        ntotal: document.getElementById('out-ntotal'),
+        ncore: document.getElementById('out-ncore'),
+        snr: document.getElementById('out-snr')
+    };
+
+    const debugs = {
+        p: document.getElementById('debug-p'),
+        feff: document.getElementById('debug-feff'),
+        starget: document.getElementById('debug-starget'),
+        noise: document.getElementById('debug-noise'),
+        nshift: document.getElementById('debug-nshift'),
+        dilution: document.getElementById('debug-dilution')
+    };
+
+    const statusBar = document.getElementById('status-bar');
+    const statusText = document.getElementById('status-text');
+    const statusDetail = document.getElementById('status-detail');
+    const canvas = document.getElementById('renderCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // 全局状态对象，用于导出
+    let currentData = {};
+    let currentExpertAnalysis = null;
+    let reportQueue = []; 
+
+    // 初始化事件绑定
+    function init() {
+        for (const key in inputs) {
+            inputs[key].sl.addEventListener('input', (e) => {
+                inputs[key].num.value = e.target.value;
+                calculateAndUpdate();
+            });
+            inputs[key].num.addEventListener('input', (e) => {
+                inputs[key].sl.value = e.target.value;
+                calculateAndUpdate();
+            });
+        }
+        
+        window.addEventListener('resize', () => {
+            adjustCanvasSize();
+            calculateAndUpdate();
+        });
+        
+        adjustCanvasSize();
+        loadDefaultScenarios(); // 启动时注入6组经典预设工况
+    }
+
+    function adjustCanvasSize() {
+        const container = canvas.parentElement;
+        canvas.width = container.clientWidth;
+        canvas.height = 250; 
+    }
+
+    // 更新后的 LWIR 能量评估公式
+    function calculateSignal(tempCelsius, it, f_eff) {
+        const timeFactor = it / REF_IT;
+        const apertureFactor = Math.pow(REF_F_EFF / f_eff, 2);
+        const tempFactor = Math.exp(LWIR_K * (tempCelsius - REF_TEMP));
+        return REF_SIGNAL * timeFactor * apertureFactor * tempFactor;
+    }
+
+    // --- 多因素耦合诊断引擎 (更新 LWIR 逻辑) ---
+    function generateExpertAnalysis(d) {
+        let factors = [];
+        let reasonCodes = [];
+        
+        // 更新信号淹没阈值至 2000e-
+        const isSignalLow = d.S_target < 2000;
+        const isTempLow = d.delta_S_raw < 3 * d.total_Noise;
+        const isDilutionHigh = (d.N_shift / d.N_static) > 1.5;
+        const isCoreCriticallyLow = d.N_core < 5;
+        const isCoreMarginal = d.N_core >= 5 && d.N_core < 8;
+        // 增加衍射模糊判定
+        const isDiffractionHigh = d.F_eff > 2.5;
+
+        if (isSignalLow) { factors.push("底层信号淹没"); reasonCodes.push("A"); }
+        if (isTempLow) { factors.push("背景温差不足"); reasonCodes.push("B"); }
+        if (isDilutionHigh) factors.push("动态稀释严重");
+        
+        if (isCoreCriticallyLow) {
+            factors.push("未稀释核心不足(N_core<5)"); reasonCodes.push("C");
+        } else if (isCoreMarginal) {
+            factors.push("未稀释核心较小(N_core<8)"); reasonCodes.push("C");
+        }
+        
+        if (isDiffractionHigh) {
+            factors.push("长波衍射模糊"); reasonCodes.push("E");
+        }
+
+        if (factors.length === 0) reasonCodes.push("D");
+
+        const hasSevereIssue = isSignalLow || isTempLow || isCoreCriticallyLow || isDiffractionHigh;
+        let statusColor = factors.length === 0 ? "var(--status-green)" : (hasSevereIssue ? "var(--status-red)" : "var(--status-yellow)");
+
+        // 检查是否是因为系统效率衰减导致的“原本可靠变不可靠”
+        let isDegradedByEff = false;
+        if (d.eff < 1.0 && factors.length > 0) {
+            // 时光倒流：计算如果系统效率 eff=1.0 时的理想状态
+            const ideal_S_target = d.S_target / d.eff;
+            const ideal_S_bg = d.S_background / d.eff;
+            const ideal_delta_S_raw = d.delta_S_raw / d.eff;
+            const ideal_total_Noise = Math.sqrt(Math.pow(READ_NOISE, 2) + ideal_S_bg);
+            
+            const ideal_isSignalLow = ideal_S_target < 2000;
+            const ideal_isTempLow = ideal_delta_S_raw < 3 * ideal_total_Noise;
+            
+            // N_core，衍射，稀释效应不随 eff 改变。如果理想的信号和温差都没有问题，且原本就没有几何模糊问题，说明全是 eff 惹的祸
+            if (!ideal_isSignalLow && !ideal_isTempLow && !isDilutionHigh && !isCoreCriticallyLow && !isCoreMarginal && !isDiffractionHigh) {
+                isDegradedByEff = true;
+            }
+        }
+
+        let commentary = "";
+        let suggestion = "";
+
+        if (factors.length === 0) {
+            commentary = "当前工况测量可靠，底层电子信号充足且未受衍射限制，具有未受污染的核心测温区。";
+            suggestion = "建议：保持当前配置参数，可作为实际风洞实验的基准参考。";
+            statusColor = "var(--status-green)";
+        } else {
+            let primary = factors[0];
+            let secondary = factors.length > 1 ? factors[1] : null;
+            let others = factors.length > 2 ? factors.slice(2).join(" 及 ") : null;
+
+            commentary = `当前工况不可测，主因是 <strong>[${primary}]</strong> 导致。`;
+            if (secondary) {
+                commentary += `即便通过调参解决了 ${primary}，由于 <strong>[${secondary}]</strong>${others ? ` 与 <strong>[${others}]</strong>` : ''} 同时存在，测温精度仍无法保障。`;
+            }
+
+            let sugArr = [];
+            if (isSignalLow) sugArr.push("优先增大光圈或提升全局温度以跨越探测器感光阈值(2000e-)");
+            if (isTempLow && !isSignalLow) sugArr.push("必须拉大液滴与背景的温度差以增强热对比度");
+            if (isDilutionHigh) sugArr.push("适当降低光学放大倍率(M)以换取更大的视场，减轻摊薄效应");
+            if (isCoreCriticallyLow || isCoreMarginal) sugArr.push("缩短积分时间(IT)以冻结流场，或增大液滴/放大倍率提高靶面占比");
+            if (isDiffractionHigh) sugArr.push("降低有效光圈(F_eff)至 2.5 以下以减轻衍射效应");
+            suggestion = "建议：" + sugArr.join("；并") + "。";
+        }
+        
+        if (isDiffractionHigh) {
+            commentary += "<br><span style='color:var(--status-yellow); margin-top: 4px; display: inline-block;'><strong>特别注意：</strong>受长波衍射极限影响，系统光学调制传递函数（MTF）下降，液滴边缘轮廓将出现物理性模糊。</span>";
+        }
+
+        if (isDegradedByEff) {
+            commentary += "<br><span style='color:var(--status-yellow); margin-top: 4px; display: inline-block;'><strong>⚠️ 效率劣化警报：</strong>系统自检发现，若综合效率(eff)能维持在 1.0，该工况原本完全符合【测量可靠】标准。当前的评级降级完全是由传输效率衰减引起的“致盲”。</span>";
+            if (!reasonCodes.includes("F")) reasonCodes.push("F");
+        }
+
+        return { factors, commentary, suggestion, statusColor, reasonCodes, isDegradedByEff };
+    }
+
+    // --- 强制设置 UI 并执行计算（用于载入预设） ---
+    function setUIParams(params) {
+        inputs.mag.num.value = inputs.mag.sl.value = params.M;
+        inputs.it.num.value = inputs.it.sl.value = params.IT;
+        inputs.dia.num.value = inputs.dia.sl.value = params.D;
+        inputs.vel.num.value = inputs.vel.sl.value = params.v;
+        inputs.tt.num.value = inputs.tt.sl.value = params.T_target;
+        inputs.tb.num.value = inputs.tb.sl.value = params.T_bg;
+        inputs.eff.num.value = inputs.eff.sl.value = params.eff;
+    }
+
+    // 初始化时注入默认的 6 种阶梯特征工况
+    function loadDefaultScenarios() {
+        const defaults = [
+            { M: 0.25, IT: 10, D: 2000, v: 120, T_target: -15, T_bg: -25, eff: 1.0 }, // 1. 2000µm 大液滴高速常态 (N_core充裕)
+            { M: 0.25, IT: 10, D: 2000, v: 152, T_target: -15, T_bg: -25, eff: 1.0 }, // 2. 2000µm 极限抗模糊风速 (N_core ≈ 8 临界)
+            { M: 0.25, IT: 10, D: 800,  v: 10,  T_target: -15, T_bg: -25, eff: 1.0 }, // 3. 800µm 中等液滴低速常态
+            { M: 0.25, IT: 10, D: 800,  v: 32,  T_target: -15, T_bg: -25, eff: 1.0 }, // 4. 800µm 极限抗模糊风速 (N_core ≈ 8 临界)
+            { M: 0.40, IT: 10, D: 300,  v: 5,   T_target: -15, T_bg: -25, eff: 1.0 }, // 5. 300µm 小液滴常态 (提高M至0.4换取像元, 触发衍射)
+            { M: 0.40, IT: 10, D: 300,  v: 11,  T_target: -15, T_bg: -25, eff: 1.0 }  // 6. 300µm 极限抗模糊风速 (N_core ≈ 5 严重失真边界)
+        ];
+
+        reportQueue = [];
+        defaults.forEach(p => {
+            setUIParams(p);
+            calculateAndUpdate(); // 后台静默计算并绘图
+            addToReport(true);    // 加入队列但不立刻渲染表格
+        });
+
+        // 队列加载完毕后，将 UI 界面恢复至默认的 800µm 极限风速状态
+        setUIParams(defaults[3]);
+        calculateAndUpdate();
+        renderReportTable(); // 一次性渲染表格
+    }
+
+    // 从队列中点击载入特定工况
+    function loadScenarioFromTable(index) {
+        const item = reportQueue[index];
+        setUIParams(item.data);
+        calculateAndUpdate();
+        // 自动平滑滚动回顶部以便用户查看参数变化
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function calculateAndUpdate() {
+        const M = parseFloat(inputs.mag.num.value);
+        const IT = parseFloat(inputs.it.num.value);
+        const D = parseFloat(inputs.dia.num.value);
+        const v = parseFloat(inputs.vel.num.value); 
+        const T_target = parseFloat(inputs.tt.num.value);
+        const T_bg = parseFloat(inputs.tb.num.value);
+        const eff = parseFloat(inputs.eff.num.value);
+
+        const P_obj = PIXEL_PITCH / M; 
+        const N_static = D / P_obj;    
+        const shiftDistance = v * IT;  
+        const N_shift = shiftDistance / P_obj; 
+        const N_total = N_static + N_shift;    
+        const N_core = Math.max(0, N_static - N_shift); 
+
+        const F_eff = F_STOP_BASE * (1 + M);
+        // 信号量乘以系统效率修正因子
+        const S_target = calculateSignal(T_target, IT, F_eff) * eff;
+        const S_background = calculateSignal(T_bg, IT, F_eff) * eff;
+        
+        const delta_S_raw = Math.abs(S_target - S_background);
+        const dilutionFactor = (N_shift > N_static) ? (N_static / N_shift) : 1.0;
+        const delta_S_diluted = delta_S_raw * dilutionFactor;
+
+        // 长波散粒噪声(Shot Noise)会随背景能量剧增，总噪声公式仍适用
+        const total_Noise = Math.sqrt(Math.pow(READ_NOISE, 2) + S_background);
+        const SNR = delta_S_diluted / total_Noise;
+
+        currentData = { M, IT, D, v, T_target, T_bg, eff, P_obj, N_static, N_shift, N_total, N_core, F_eff, S_target, S_background, delta_S_raw, dilutionFactor, total_Noise, SNR };
+
+        currentExpertAnalysis = generateExpertAnalysis(currentData);
+
+        outputs.ntotal.innerText = N_total.toFixed(2);
+        outputs.ncore.innerText = N_core.toFixed(2);
+        outputs.snr.innerText = SNR.toFixed(2);
+        outputs.snr.style.color = currentExpertAnalysis.statusColor;
+
+        debugs.p.innerText = P_obj.toFixed(2);
+        debugs.feff.innerText = F_eff.toFixed(2);
+        debugs.starget.innerText = S_target.toFixed(0);
+        debugs.noise.innerText = total_Noise.toFixed(1);
+        debugs.nshift.innerText = N_shift.toFixed(2);
+        debugs.dilution.innerText = dilutionFactor.toFixed(3);
+
+        // 更新底部的风险分析动态参数
+        document.getElementById('risk-it').innerText = IT;
+        document.getElementById('risk-vel').innerText = v;
+
+        updateStatusDisplay();
+        drawSimulationCanvas(D, shiftDistance, P_obj, N_core);
+    }
+
+    function updateStatusDisplay() {
+        statusBar.className = 'status-bar';
+        
+        let displayTitle = "系统就绪";
+        if (currentExpertAnalysis.factors.length > 0) {
+            displayTitle = currentExpertAnalysis.factors.join(" | ");
+            if(currentExpertAnalysis.statusColor.includes('red')) {
+                statusBar.classList.add('status-red');
+            } else {
+                statusBar.classList.add('status-yellow');
+            }
+        } else {
+            statusBar.classList.add('status-green');
+            displayTitle = "测量状态评估优良";
+        }
+
+        statusText.innerText = displayTitle;
+        statusDetail.innerText = `S_target: ${currentData.S_target.toFixed(0)}e- | SNR: ${currentData.SNR.toFixed(1)}`;
+        
+        // 更新专家点评框及动态边框颜色
+        document.getElementById('expert-commentary').innerHTML = currentExpertAnalysis.commentary;
+        document.getElementById('expert-suggestion').innerText = currentExpertAnalysis.suggestion;
+        document.getElementById('expert-panel-container').style.borderLeftColor = currentExpertAnalysis.statusColor;
+    }
+
+    function drawSimulationCanvas(D, shiftD, P_obj, N_core) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        const cw = canvas.width;
+        const ch = canvas.height;
+        const centerY = ch / 2;
+
+        const totalPhysicalWidth = D + shiftD;
+        const minViewWidth = P_obj * 10;
+        const viewWidth = Math.max(totalPhysicalWidth * 1.5, minViewWidth);
+        const scale = (cw * 0.8) / viewWidth; 
+
+        const startX = cw * 0.1 + (D/2) * scale;
+
+        ctx.strokeStyle = '#2d3139';
+        ctx.lineWidth = 1;
+        const pixelSize = P_obj * scale;
+        const gridOffsetX = (startX - (D/2)*scale) % pixelSize;
+        
+        ctx.beginPath();
+        for(let x = cw * 0.05 - gridOffsetX; x < cw * 0.95; x += pixelSize) {
+            ctx.moveTo(x, 0); ctx.lineTo(x, ch);
+        }
+        for(let y = centerY % pixelSize; y < ch; y += pixelSize) {
+            ctx.moveTo(0, y); ctx.lineTo(cw, y);
+        }
+        ctx.stroke();
+
+        const radius = (D / 2) * scale;
+        const shiftCanvas = shiftD * scale;
+        const endX = startX + shiftCanvas;
+
+        ctx.fillStyle = 'rgba(0, 122, 204, 0.2)';
+        ctx.beginPath();
+        ctx.arc(startX, centerY, radius, Math.PI/2, Math.PI*1.5);
+        ctx.lineTo(endX, centerY - radius);
+        ctx.arc(endX, centerY, radius, -Math.PI/2, Math.PI/2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(startX, centerY, radius, 0, Math.PI*2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(endX, centerY, radius, 0, Math.PI*2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (N_core > 0) {
+            ctx.fillStyle = 'rgba(46, 160, 67, 0.6)';
+            ctx.beginPath();
+            ctx.save();
+            ctx.beginPath(); ctx.arc(startX, centerY, radius, 0, Math.PI*2); ctx.clip();
+            ctx.beginPath(); ctx.arc(endX, centerY, radius, 0, Math.PI*2); ctx.fill();
+            ctx.restore();
+
+            ctx.strokeStyle = '#2ea043';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            const coreCenterX = (startX + endX) / 2;
+            ctx.moveTo(coreCenterX, centerY - radius - 5);
+            ctx.lineTo(coreCenterX, centerY - radius - 20);
+            ctx.stroke();
+            ctx.fillStyle = '#2ea043';
+            ctx.font = '12px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`N_core: ${N_core.toFixed(1)} P`, coreCenterX, centerY - radius - 25);
+        }
+
+        if(shiftD > 0) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+            ctx.font = '12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`风向 ${inputs.vel.num.value}m/s ➔`, (startX+endX)/2, centerY + radius + 20);
+        }
+    }
+
+    function exportCSV() {
+        const d = currentData;
+        const headers = ["参数类别", "变量名", "数值", "单位"];
+        const rows = [
+            ["光学输入", "放大倍率 (M)", d.M, ""],
+            ["光学输入", "积分时间 (IT)", d.IT, "µs"],
+            ["流场输入", "液滴直径 (D)", d.D, "µm"],
+            ["流场输入", "风速 (v)", d.v, "m/s"],
+            ["热力输入", "目标温度 (T_target)", d.T_target, "°C"],
+            ["热力输入", "背景温度 (T_bg)", d.T_bg, "°C"],
+            ["系统输入", "效率因子 (eff)", d.eff, ""],
+            ["几何计算", "物面像元尺寸 (P_obj)", d.P_obj.toFixed(3), "µm"],
+            ["几何计算", "静态占用像素 (N_static)", d.N_static.toFixed(3), "px"],
+            ["几何计算", "位移像素 (N_shift)", d.N_shift.toFixed(3), "px"],
+            ["几何计算", "总占用像素 (N_total)", d.N_total.toFixed(3), "px"],
+            ["几何计算", "核心区像素 (N_core)", d.N_core.toFixed(3), "px"],
+            ["辐射计算", "有效光圈 (F_eff)", d.F_eff.toFixed(3), ""],
+            ["辐射计算", "目标信号 (S_target)", d.S_target.toFixed(1), "e-"],
+            ["辐射计算", "背景信号 (S_bg)", d.S_background.toFixed(1), "e-"],
+            ["辐射计算", "信号稀释因子", d.dilutionFactor.toFixed(3), ""],
+            ["噪声计算", "系统总噪声", d.total_Noise.toFixed(1), "e-"],
+            ["核心指标", "对比度信噪比 (SNR)", d.SNR.toFixed(3), ""]
+        ];
+
+        let csvContent = "data:text/csv;charset=utf-8,\uFEFF"; 
+        csvContent += headers.join(",") + "\n";
+        rows.forEach(row => { csvContent += row.join(",") + "\n"; });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `LWIR_Simulation_${new Date().toISOString().slice(0,19).replace(/:/g,"-")}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // --- 多工况报告与预览/导出 ---
+
+    function addToReport(skipRender = false) {
+        const snapshot = canvas.toDataURL('image/png');
+        const d_analysis = generateExpertAnalysis(currentData);
+
+        reportQueue.push({
+            id: reportQueue.length + 1,
+            data: { ...currentData },
+            analysis: d_analysis,
+            image: snapshot
+        });
+        if (!skipRender) renderReportTable();
+    }
+
+    function removeReportItem(index) {
+        reportQueue.splice(index, 1);
+        reportQueue.forEach((item, i) => item.id = i + 1);
+        renderReportTable();
+    }
+
+    function clearReport() { reportQueue = []; renderReportTable(); }
+
+    function renderReportTable() {
+        const tbody = document.getElementById('report-tbody');
+        if (reportQueue.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="11" style="color: var(--text-muted);">暂无数据，请在左侧调整参数后点击“添加当前工况”</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        reportQueue.forEach((item, index) => {
+            const d = item.data;
+            const a = item.analysis;
+            const statusLabel = a.factors.length === 0 ? "测量可靠" : a.factors.join(" | ");
+            
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>#${item.id}</td>
+                <td>${d.M.toFixed(2)}</td>
+                <td>${d.D}</td>
+                <td>${d.v}</td>
+                <td>${d.IT}</td>
+                <td>${d.T_target} / ${d.T_bg}</td>
+                <td>${d.eff.toFixed(2)}</td>
+                <td style="font-weight: ${d.N_core<8?'bold':'normal'}; color: ${d.N_core<5?'#f85149':(d.N_core<8?'#d29922':'inherit')};">${d.N_core.toFixed(2)}</td>
+                <td style="font-weight: bold; color: ${a.statusColor};">${d.SNR.toFixed(2)}</td>
+                <td style="color: ${a.statusColor}; font-size: 0.8rem;">${statusLabel} [${a.reasonCodes.join(',')}]</td>
+                <td style="white-space: nowrap;">
+                    <button class="row-action-btn" onclick="loadScenarioFromTable(${index})">载入</button>
+                    <button style="background: none; border: none; color: var(--status-red); cursor: pointer; font-size: 0.85rem;" onclick="removeReportItem(${index})">删除</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // 显示 UI 预览面板
+    function generatePreview() {
+        if (reportQueue.length === 0) {
+            alert("报告队列为空，请先添加工况！");
+            return;
+        }
+
+        let reliableCount = 0;
+        let bestScenario = reportQueue[0];
+
+        reportQueue.forEach(item => {
+            if (item.analysis.factors.length === 0) reliableCount++;
+            if (item.data.SNR > bestScenario.data.SNR && item.data.N_core >= 5) bestScenario = item;
+        });
+
+        let conclusionText = `本次深度模拟涵盖了 <b>${reportQueue.length}</b> 组物理工况组合。经多因素诊断，符合完全可测标准的有 <span style="color:#2ea043; font-weight:bold;">${reliableCount}</span> 组。`;
+        
+        conclusionText += `横向对比显示，<b>积分时间(IT)缩短</b>能有效保全测温核心区，降低信号稀释效应，但同时会导致底层信号电子数锐减，容易触发“信号淹没”；而<b>背景环境加温或降温</b>则是直接影响“背景温差”从而改善对比度的强手段，但它无法克服运动模糊造成的几何失真。`;
+        
+        if (bestScenario && bestScenario.analysis.factors.length === 0) {
+            conclusionText += `<br><br><span style="color:#007acc; font-weight:bold;">★ 推荐实验参数：</span><b>工况 #${bestScenario.id}</b> 在当前的参数群中表现出最强的工程适应性（SNR = ${bestScenario.data.SNR.toFixed(2)}, 纯净核心区保留 ${bestScenario.data.N_core.toFixed(2)} px），建议将此配置直接作为高速风洞实际测试的先导靶点。`;
+        } else {
+            conclusionText += `<br><br><span style="color:#d29922; font-weight:bold;">⚠ 瓶颈预警：</span>目前队列中所有工况均存在物理瓶颈（如缺乏测温核心区、热对比度耗尽等）。请重新平衡“放大倍率-进光量-曝光时间”的关系进行迭代。`;
+        }
+
+        let html = `
+            <style>
+                .pdf-report-container { color: #222; font-family: 'Segoe UI', system-ui, sans-serif; text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; }
+                .pdf-print-section { margin-bottom: 15px; border: 1px solid #d1d5db; padding: 12px 15px; border-radius: 6px; page-break-inside: avoid; break-inside: avoid; }
+                .pdf-print-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11.5px; }
+                .pdf-print-table th, .pdf-print-table td { border: 1px solid #9ca3af; padding: 6px 4px; text-align: center; }
+                .pdf-print-table th { background-color: #f3f4f6; color: #1f2937; }
+                .pdf-print-table td.nowrap { white-space: nowrap; }
+                h2 { color: #007acc; border-left: 4px solid #007acc; padding-left: 10px; margin-top: 0; margin-bottom: 8px; font-size: 15px; }
+                p { font-size: 13px; line-height: 1.5; margin-top: 5px; margin-bottom: 5px; }
+            </style>
+            <div class="pdf-report-container">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h1 style="color: #000; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 8px; font-size: 20px;">高速风洞过冷大液滴探测深度技术报告 (LWIR)</h1>
+                <p style="color: #555; font-size: 12px;">系统生成时间：${new Date().toLocaleString()}</p>
+            </div>
+
+            <div class="pdf-print-section" style="background-color: #fcfcfc; border-color: #e5e7eb;">
+                <h2>I. 物理背景限制与“能量-模糊”博弈</h2>
+                <p style="color: #374151;">
+                    在高速流场（如 120m/s 及以上）下对微小液滴进行红外热像测温，本质上是一场在“<b>能量收集</b>”与“<b>运动模糊</b>”之间的严苛博弈。<br>
+                    一方面，极短的积分时间能冻结流场防止<b>动态信号稀释</b>；另一方面，过短的曝光或盲目追求空间解析度而推高的放大倍率会牺牲光圈进光量，导致到达焦平面的光子数急剧下跌。<br>
+                    <b>长波优势：</b>在低温区具有极高的光子吞吐量，显著提升了动态拍摄的信噪比底线。判定工况可行性的标准是光子通量、热对比度以及纯净核心区几何面积的多因素联合边界。
+                </p>
+            </div>
+
+            <div class="pdf-print-section" style="background-color: #f0f9ff; border-color: #bae6fd;">
+                <h2>II. 多工况结论横纵切片分析</h2>
+                <p style="color: #1e3a8a;">${conclusionText}</p>
+            </div>
+            
+            <h2>III. 多工况联合诊断表</h2>
+            <table class="pdf-print-table">
+                <thead>
+                    <tr>
+                        <th class="nowrap">ID</th>
+                        <th class="nowrap">放大倍率</th>
+                        <th class="nowrap">液滴(µm)</th>
+                        <th class="nowrap">风速(m/s)</th>
+                        <th class="nowrap">积分(µs)</th>
+                        <th class="nowrap">目标/背景(°C)</th>
+                        <th class="nowrap">效率(eff)</th>
+                        <th class="nowrap">核心区(px)</th>
+                        <th class="nowrap">SNR</th>
+                        <th>多因素诊断</th>
+                    </tr>
+                </thead>
+                <tbody>
+        `;
+
+        reportQueue.forEach(item => {
+            const d = item.data;
+            const a = item.analysis;
+            const statusLabel = a.factors.length === 0 ? "测量可靠" : a.factors.join(" | ");
+            
+            html += `
+                <tr>
+                    <td class="nowrap">#${item.id}${item === bestScenario && a.factors.length===0 ? ' <b>★</b>' : ''}</td>
+                    <td class="nowrap">${d.M.toFixed(2)}</td>
+                    <td class="nowrap">${d.D}</td>
+                    <td class="nowrap">${d.v}</td>
+                    <td class="nowrap">${d.IT}</td>
+                    <td class="nowrap">${d.T_target} / ${d.T_bg}</td>
+                    <td class="nowrap">${d.eff.toFixed(2)}</td>
+                    <td class="nowrap" style="font-weight: ${d.N_core<8?'bold':'normal'}; color: ${d.N_core<5?'#f85149':(d.N_core<8?'#d29922':'inherit')};">${d.N_core.toFixed(2)}</td>
+                    <td class="nowrap" style="font-weight: bold; color: ${a.statusColor};">${d.SNR.toFixed(2)}</td>
+                    <td style="color: ${a.statusColor}; text-align: left;">${statusLabel} [${a.reasonCodes.join(',')}]</td>
+                </tr>
+            `;
+        });
+
+        html += `
+                </tbody>
+            </table>
+
+            <div style="margin-top: 10px; font-size: 11.5px; color: #444; background: #fff; border: 1px dashed #aaa; padding: 10px; line-height: 1.5;">
+                <strong style="color: #000;">表注：状态评级原因代码解释</strong><br>
+                <span style="color:#f85149; font-weight:bold;">[A] 信号淹没：</span>底层电子数低于感光阈值（2000e-），表现为信噪比极低，被本底噪声覆盖。<br>
+                <span style="color:#d29922; font-weight:bold;">[B] 对比度低：</span>目标与环境温差不足以跨越高清晰成像的阀值(SNR<5)。<br>
+                <span style="color:#d29922; font-weight:bold;">[C] 核心区不足：</span>物理位移造成运动虚化，未受背景温度稀释的中心区域缩小或丧失，引发误差。<br>
+                <span style="color:#2ea043; font-weight:bold;">[D] 测量可靠：</span>各维度参数互相制衡达到平衡点，信号可采信。<br>
+                <span style="color:#d29922; font-weight:bold;">[E] 衍射模糊：</span>F_eff > 2.5 时，受长波波长较长影响，光学衍射极限导致边缘物理性模糊。<br>
+                <span style="color:#d29922; font-weight:bold;">[F] 效率致盲：</span>理想状态(eff=1.0)下本应测量可靠，当前的不可测完全由光学或窗口传输效率衰减导致。
+            </div>
+            
+            <h2 style="page-break-before: always; padding-top: 15px;">IV. 单独工况特征图谱与底层数据</h2>
+        `;
+
+        reportQueue.forEach(item => {
+            const d = item.data;
+            const a = item.analysis;
+            const statusLabel = a.factors.length === 0 ? "测量可靠" : a.factors.join(" | ");
+
+            html += `
+                <div class="pdf-print-section avoid-break" style="page-break-inside: avoid; break-inside: avoid;">
+                    <div style="border-bottom: 1px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px;">
+                        <div style="font-size: 14.5px; font-weight: bold; color: #1f2937;">
+                            工况 #${item.id}：D=${d.D}µm, v=${d.v}m/s, T_obj=${d.T_target}°C, eff=${d.eff}
+                        </div>
+                        <div style="font-size: 13px; font-weight: bold; color: ${a.statusColor}; line-height: 1.4;">
+                            多因素联合诊断：${statusLabel} (SNR: ${d.SNR.toFixed(2)})
+                        </div>
+                    </div>
+                    
+                    <div style="font-size: 12px; color: #4b5563; margin-bottom: 12px; background: #f3f4f6; padding: 8px 10px; border-radius: 4px; line-height: 1.6;">
+                        <b>引擎诊断点评：</b>${a.commentary} ${a.suggestion}
+                    </div>
+                    
+                    <div style="display: flex; gap: 15px; align-items: stretch;">
+                        <div style="flex: 1; display: flex; flex-direction: column;">
+                            <table class="pdf-print-table" style="margin: 0; text-align: left; height: 100%;">
+                                <tbody>
+                                    <tr><th style="width:40%;">光学与空间设定</th><td>M = ${d.M.toFixed(2)}, IT = ${d.IT} µs<br/>像元投影 = ${d.P_obj.toFixed(2)} µm</td></tr>
+                                    <tr><th>几何模糊度</th><td>N_total = ${d.N_total.toFixed(2)} px<br/>N_shift = ${d.N_shift.toFixed(2)} px</td></tr>
+                                    <tr><th>辐射电子响应</th><td>S_target = ${d.S_target.toFixed(0)} e⁻<br/>S_bg = ${d.S_background.toFixed(0)} e⁻</td></tr>
+                                    <tr><th>降级因子</th><td>Total Noise = ${d.total_Noise.toFixed(1)} e⁻<br/>稀释率 = ${d.dilutionFactor.toFixed(3)}</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div style="flex: 1.5; display: flex; align-items: center; justify-content: center; background-color: #08090a; border: 1px solid #eee; border-radius: 4px; padding: 5px;">
+                            <img src="${item.image}" style="max-width: 100%; max-height: 100%; object-fit: contain; display: block;" />
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        // 提取队列中的最高风速和最短积分时间用于风险评估文案
+        const maxV = Math.max(...reportQueue.map(i => i.data.v));
+        const minIT = Math.min(...reportQueue.map(i => i.data.IT));
+
+        html += `
+            <div class="avoid-break" style="page-break-inside: avoid; break-inside: avoid;">
+                <h2 style="margin-top: 20px;">V. 模型理想化说明与误差风险分析</h2>
+                <div class="pdf-print-section" style="background-color: #fdfdfd; border-color: #e5e7eb;">
+                    <p>
+                        <strong>建立“理想化前提”清单：</strong><br>
+                        本模型基于以下理想假设：① 窗口透过率 τ = 1.0；② 镜头无渐晕且处于衍射极限；③ 背景为各向同性均匀黑体；④ 气动光学效应（折射率扰动）为零。
+                    </p>
+                    <p style="margin-top: 10px;">
+                        <strong>“劣化因子”敏感度分析说明：</strong><br>
+                        <span style="color: #6b7280;">关于窗口：</span>若窗口出现微量结霜或水汽，透过率下降将直接导致信号电子数 S_target 线性跌落。在 ${minIT} µs 极短积分时间下，任何 20% 以上的传输损耗都可能导致小液滴彻底不可见。<br>
+                        <span style="color: #6b7280;">关于气动光学：</span>在 ${maxV} m/s 高速流场中，液滴周围的激波与热边界层会产生折射率梯度，导致‘光学伪影’。这会使测得的液滴几何尺寸偏大，从而进一步稀释表观温升信号。<br>
+                        <span style="color: #6b7280;">关于探测器响应：</span>实际探测器的量子效率 (QE) 会随波长漂移。若使用的长波镜头与机芯波段不完全匹配，有效像面能量将低于模拟值。
+                    </p>
+                    <p style="color: #007acc; font-weight: bold; margin-top: 12px; border-top: 1px dashed #e5e7eb; padding-top: 8px;">
+                        最终建议：本模拟仅作为实验方案设计的初步参考。在实际风洞试验前，建议先进行‘静态标定测试’，以获取真实的系统综合透过率和本底噪声基准。
+                    </p>
+                </div>
+            </div>
+            
+            <div class="avoid-break" style="page-break-inside: avoid; break-inside: avoid;">
+                <h2 style="margin-top: 20px;">VI. 高速过冷大液滴（SLD）红外成像方案</h2>
+                <div class="pdf-print-section" style="background-color: #f8fafc; border-color: #e2e8f0; margin-bottom: 0;">
+                    <p style="font-size: 13.5px; line-height: 1.6; color: #1e293b; margin-bottom: 12px; font-weight: bold;">
+                        针对 120m/s 风速及-20℃ 低温环境下过冷水滴的测量需求，本方案确立了以“高通量采样、主动对比度重塑”为核心的技术路线，具体技术支柱如下：
+                    </p>
+                    <ul style="font-size: 13px; line-height: 1.6; color: #334155; padding-left: 20px; margin: 0;">
+                        <li style="margin-bottom: 8px;"><strong style="color:#0f1115;">长波辐射换能：</strong> 选型长波红外（LWIR）波段，利用其在低温区高出中波量级的光子通量，为微秒级快门提供必要的信号电荷底量。</li>
+                        <li style="margin-bottom: 8px;"><strong style="color:#0f1115;">瞬态动态冻结：</strong> 设定 5~10μs 极短积分时间，通过牺牲单帧能量强制压缩物理位移占比，确保液滴几何轮廓的确定性。</li>
+                        <li style="margin-bottom: 8px;"><strong style="color:#0f1115;">负对比度增强：</strong> 采用背景主动加热策略，将液滴弱自发射转化为受控的热背景剪影，从物理层面规避低温背景下的信号消隐。</li>
+                        <li style="margin-bottom: 8px;"><strong style="color:#0f1115;">光学能效平衡：</strong> 深度权衡物面分辨率与有效光圈 F_eff 的非线性关系，避免过度放大导致的光子密度稀释与信噪比崩塌。</li>
+                        <li style="margin-bottom: 0;"><strong style="color:#0f1115;">环境冗余设计：</strong> 针对窗口结霜、水汽吸收及气动畸变等非理想劣化因子预留充足的能量裕度，确保测量逻辑在复杂现场的闭环能力。</li>
+                    </ul>
+                </div>
+            </div>
+            </div>
+        `;
+
+        // 将生成的 HTML 注入预览面板并展示
+        document.getElementById('pdf-content').innerHTML = html;
+        document.querySelector('.container').style.display = 'none';
+        document.getElementById('preview-overlay').style.display = 'block';
+    }
+
+    // 关闭预览面板
+    function closePreview() {
+        document.getElementById('preview-overlay').style.display = 'none';
+        document.querySelector('.container').style.display = 'grid'; // 恢复主界面的网格布局
+    }
+
+    // 调用 html2pdf 库一键将内容渲染并下载为图片版 PDF 
+    function downloadPDF() {
+        const btn = document.getElementById('btn-download');
+        const element = document.getElementById('pdf-content');
+        
+        // 修改按钮状态提醒用户
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '⏳ 正在生成无损高清 PDF...';
+        btn.disabled = true;
+
+        // 修复3：将避断页标识 ".avoid-break" 明确列入核心 PDF 生成配置规则白名单
+        const opt = {
+            margin:       [10, 10, 10, 10], 
+            filename:     `LWIR_Report_${new Date().getTime()}.pdf`,
+            image:        { type: 'png' }, 
+            html2canvas:  { scale: 4, useCORS: true, letterRendering: true }, 
+            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak:    { mode: 'css', avoid: ['.pdf-print-section', 'tr', '.avoid-break'] } 
+        };
+
+        // 执行异步转换和下载
+        html2pdf().set(opt).from(element).save().then(() => {
+            // 下载完成后恢复按钮
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }).catch(err => {
+            alert('PDF 生成发生错误，请重试');
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        });
+    }
+
+    // 启动应用
+    init();
+
+</script>
+</body>
+</html>
